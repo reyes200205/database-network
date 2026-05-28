@@ -1,0 +1,64 @@
+version: '3.8'
+
+services:
+  # --- Servidor Maestro ---
+  mysql-master:
+    image: mysql:8.0
+    container_name: mysql-master
+    restart: always
+    environment:
+      # Aquí Docker Compose inyecta lo que haya en tu .env
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME}
+    ports:
+      - "3306:3306"
+    volumes:
+      - master_data:/var/lib/mysql
+      # Docker encuentra tu escturcura incial
+      - ./initialization:/docker-entrypoint-initdb.d
+    command: --server-id=1 --log-bin=mysql-bin
+    networks:
+      - mysql-network
+
+  # --- Servidor Esclavo 1 ---
+  mysql-slave1:
+    image: mysql:8.0
+    container_name: mysql-slave1
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    ports:
+      - "3307:3306"
+    volumes:
+      - slave1_data:/var/lib/mysql
+    command: --server-id=2 --log-bin=mysql-bin --read-only=1
+    networks:
+      - mysql-network
+    depends_on:
+      - mysql-master
+
+  # --- Servidor Esclavo 2 ---
+  mysql-slave2:
+    image: mysql:8.0
+    container_name: mysql-slave2
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    ports:
+      - "3308:3306"
+    volumes:
+      - slave2_data:/var/lib/mysql
+    command: --server-id=3 --log-bin=mysql-bin --read-only=1
+    networks:
+      - mysql-network
+    depends_on:
+      - mysql-master
+
+networks:
+  mysql-network:
+    driver: bridge
+
+volumes:
+  master_data:
+  slave1_data:
+  slave2_data:
